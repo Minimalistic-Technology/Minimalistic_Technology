@@ -5,7 +5,11 @@ import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motio
 import { Mail, ArrowRight, Hash, Rocket, Briefcase, DollarSign, Clock, ShieldCheck, User,  Phone} from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
-import { apiFetch } from '../lib/api';
+import emailjs from '@emailjs/browser';
+
+const EMAILJS_SERVICE_ID = 'service_8vx0ufi';
+const EMAILJS_TEMPLATE_ID = 'template_g5yjqs9';
+const EMAILJS_PUBLIC_KEY = 'xvO8nB8aPPNb7_kkH';
 
 
 interface FormData {
@@ -74,10 +78,8 @@ const ContactForm: React.FC = () => {
   const [activeField, setActiveField] = useState<string | null>(null);
 
   const mutation = useMutation({
-    mutationFn: (data: any) => apiFetch('/send-mail', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
+    mutationFn: (form: HTMLFormElement) =>
+      emailjs.sendForm(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, form, EMAILJS_PUBLIC_KEY),
     onSuccess: () => {
       setShowSuccess(true);
       setFormData(initialFormState);
@@ -107,17 +109,11 @@ const ContactForm: React.FC = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const summary = `New contact form submission:\n\nName: ${formData.fullName}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nCompany: ${formData.companyName}\nFocus: ${formData.websiteType}\nBudget: ${formData.budget}\nTimeline: ${formData.timeline}\nDescription: ${formData.projectDescription}`;
+  const summary = `New contact form submission:\n\nName: ${formData.fullName}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nCompany: ${formData.companyName}\nFocus: ${formData.websiteType}\nBudget: ${formData.budget}\nTimeline: ${formData.timeline}\nDescription: ${formData.projectDescription}`;
 
-    mutation.mutate({
-      templateId: templateId || undefined,
-      templateName,
-      formData,
-      text: summary,
-      html: `<div style="font-family: sans-serif; line-height: 1.5;">${summary.replace(/\n/g, '<br>')}</div>`
-    });
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    mutation.mutate(e.currentTarget);
   };
   const inputClass = "bg-transparent border-0 border-b border-[var(--border-bright)] pb-4 pt-1 text-[var(--text-main)] text-lg font-medium transition-all duration-500 w-full focus:outline-none placeholder:text-[var(--text-dim)]/30 hover:border-primary/40 relative z-10";
 
@@ -169,6 +165,9 @@ const ContactForm: React.FC = () => {
             {/* Hub Form Section */}
             <div className="w-full max-w-3xl bg-[var(--surface-hover)]/30 p-8 lg:p-14 rounded-[48px] border border-[var(--border)] backdrop-blur-sm">
               <form onSubmit={handleSubmit} className="flex flex-col gap-12">
+                <input type="hidden" name="templateId" value={templateId ?? ''} />
+                <input type="hidden" name="templateName" value={templateName ?? ''} />
+                <input type="hidden" name="text" value={summary} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-12">
                   <FieldWrapper name="fullName" label="Full Name" icon={User} activeField={activeField}>
                     <input
